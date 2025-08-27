@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trip Expense Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 bg-gray-100">
+
+    <div class="max-w-4xl mx-auto bg-white rounded-xl shadow-lg p-6 md:p-8 border border-gray-200">
+        <h1 class="text-3xl font-extrabold text-center text-blue-800 mb-6">Trip Expense Tracker</h1>
+        <p class="text-center text-gray-600 mb-8">Stay on top of your spending. Your data is saved automatically!</p>
+
+        <!-- Budget & Summary Section -->
+        <div class="bg-blue-50 border-2 border-blue-200 rounded-lg p-5 mb-8">
+            <h2 class="text-xl font-bold text-blue-700 mb-4">Your Budget Summary</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+                <div class="bg-white rounded-lg p-4 shadow-sm border border-gray-200">
+                    <span class="text-xs font-semibold uppercase text-gray-500">Total Budget</span>
+                    <p id="total-budget" class="text-2xl font-bold text-blue-600 mt-1">0</p>
+                </div>
+                <div class="bg-white rounded-lg p-4 shadow-sm border border-gray-200">
+                    <span class="text-xs font-semibold uppercase text-gray-500">Total Spent</span>
+                    <p id="total-spent" class="text-2xl font-bold text-red-500 mt-1">0</p>
+                </div>
+                <div class="bg-white rounded-lg p-4 shadow-sm border border-gray-200">
+                    <span class="text-xs font-semibold uppercase text-gray-500">Remaining</span>
+                    <p id="remaining-budget" class="text-2xl font-bold text-green-600 mt-1">0</p>
+                </div>
+            </div>
+
+            <div class="mt-6 flex flex-col sm:flex-row items-center justify-between">
+                <label for="budget-input" class="text-sm font-medium text-gray-700 mb-2 sm:mb-0 mr-4">Set Your Total Trip Budget:</label>
+                <div class="relative w-full sm:w-auto">
+                    <input type="number" id="budget-input" placeholder="e.g., 500000" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">KRW</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Expense Form -->
+        <div class="mb-8">
+            <h2 class="text-xl font-bold text-gray-700 mb-4">Add a New Expense</h2>
+            <form id="expense-form" class="space-y-4 bg-gray-50 p-6 rounded-lg border border-gray-200">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="date" class="block text-sm font-medium text-gray-700">Date</label>
+                        <input type="date" id="date" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                    </div>
+                    <div>
+                        <label for="category" class="block text-sm font-medium text-gray-700">Category</label>
+                        <select id="category" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                            <option value="">Select a category</option>
+                            <option value="Accommodation">Accommodation</option>
+                            <option value="Food & Drink">Food & Drink</option>
+                            <option value="Transportation">Transportation</option>
+                            <option value="Shopping">Shopping</option>
+                            <option value="Activities">Activities & Entertainment</option>
+                            <option value="Miscellaneous">Miscellaneous</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label for="description" class="block text-sm font-medium text-gray-700">Description</label>
+                    <input type="text" id="description" placeholder="e.g., KTX ticket to Busan" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                </div>
+                <div class="relative">
+                    <label for="amount" class="block text-sm font-medium text-gray-700">Amount (KRW)</label>
+                    <input type="number" id="amount" placeholder="e.g., 55000" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                    <span class="absolute right-3 top-8 text-gray-400">KRW</span>
+                </div>
+                <button type="submit" class="w-full bg-blue-600 text-white font-semibold py-3 px-4 rounded-lg shadow-md hover:bg-blue-700 transition-colors">Add Expense</button>
+            </form>
+        </div>
+
+        <!-- Expense List -->
+        <div>
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-bold text-gray-700">Logged Expenses</h2>
+                <button id="export-btn" class="bg-green-500 text-white font-semibold py-2 px-4 rounded-lg shadow-md hover:bg-green-600 transition-colors text-sm">
+                    Export to Clipboard
+                </button>
+            </div>
+            <div id="expense-list" class="space-y-3">
+                <!-- Expenses will be rendered here by JavaScript -->
+            </div>
+            <p id="no-expenses-message" class="text-center text-gray-500 italic mt-6 hidden">No expenses logged yet. Start tracking!</p>
+        </div>
+    </div>
+
+    <script>
+        // DOM element references
+        const budgetInput = document.getElementById('budget-input');
+        const expenseForm = document.getElementById('expense-form');
+        const expenseList = document.getElementById('expense-list');
+        const totalBudgetEl = document.getElementById('total-budget');
+        const totalSpentEl = document.getElementById('total-spent');
+        const remainingBudgetEl = document.getElementById('remaining-budget');
+        const noExpensesMessage = document.getElementById('no-expenses-message');
+        const exportBtn = document.getElementById('export-btn');
+
+        // State variables
+        let expenses = [];
+        let totalBudget = 0;
+
+        // --- Core Functions ---
+
+        // Loads data from localStorage on page load
+        function loadData() {
+            try {
+                const storedExpenses = localStorage.getItem('expenses');
+                const storedBudget = localStorage.getItem('totalBudget');
+                if (storedExpenses) {
+                    expenses = JSON.parse(storedExpenses);
+                }
+                if (storedBudget) {
+                    totalBudget = parseFloat(storedBudget);
+                }
+            } catch (e) {
+                console.error("Failed to load data from localStorage.", e);
+            }
+        }
+
+        // Saves data to localStorage
+        function saveData() {
+            try {
+                localStorage.setItem('expenses', JSON.stringify(expenses));
+                localStorage.setItem('totalBudget', totalBudget.toString());
+            } catch (e) {
+                console.error("Failed to save data to localStorage.", e);
+            }
+        }
+
+        // Updates the summary display (spent, remaining)
+        function updateSummary() {
+            const totalSpent = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+            const remaining = totalBudget - totalSpent;
+
+            totalBudgetEl.textContent = totalBudget.toLocaleString('ko-KR');
+            totalSpentEl.textContent = totalSpent.toLocaleString('ko-KR');
+            remainingBudgetEl.textContent = remaining.toLocaleString('ko-KR');
+
+            // Update text color based on budget status
+            if (remaining < 0) {
+                remainingBudgetEl.classList.remove('text-green-600');
+                remainingBudgetEl.classList.add('text-red-500');
+            } else {
+                remainingBudgetEl.classList.remove('text-red-500');
+                remainingBudgetEl.classList.add('text-green-600');
+            }
+        }
+
+        // Renders all expenses to the UI
+        function renderExpenses() {
+            expenseList.innerHTML = ''; // Clear the list
+            if (expenses.length === 0) {
+                noExpensesMessage.classList.remove('hidden');
+            } else {
+                noExpensesMessage.classList.add('hidden');
+                expenses.forEach(expense => {
+                    const expenseItem = document.createElement('div');
+                    expenseItem.classList.add('flex', 'flex-col', 'sm:flex-row', 'items-start', 'sm:items-center', 'justify-between', 'bg-white', 'p-4', 'rounded-lg', 'shadow-sm', 'border', 'border-gray-200');
+                    expenseItem.innerHTML = `
+                        <div class="flex-1 mb-2 sm:mb-0">
+                            <span class="text-sm font-semibold text-gray-500">${expense.date}</span>
+                            <h3 class="text-lg font-medium text-gray-900">${expense.description}</h3>
+                            <p class="text-sm text-gray-600 font-normal">
+                                <span class="text-xs uppercase font-bold px-2 py-1 rounded-full bg-blue-100 text-blue-800">${expense.category}</span>
+                            </p>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <p class="text-xl font-bold text-red-500">${expense.amount.toLocaleString('ko-KR')} KRW</p>
+                            <button class="delete-btn text-gray-400 hover:text-red-500 transition-colors" data-id="${expense.id}" aria-label="Delete expense">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </button>
+                        </div>
+                    `;
+                    expenseList.appendChild(expenseItem);
+                });
+            }
+        }
+        
+        // --- Export to CSV Function ---
+        function exportToCsv() {
+            // Check if there are any expenses to export
+            if (expenses.length === 0) {
+                alert("There are no expenses to export.");
+                return;
+            }
+
+            // Create CSV header and rows
+            const headers = ["Date", "Category", "Description", "Amount (KRW)"];
+            let csvContent = headers.join("\t") + "\n"; // Use tab for better spreadsheet parsing
+
+            expenses.forEach(expense => {
+                const row = [
+                    expense.date,
+                    expense.category,
+                    expense.description,
+                    expense.amount
+                ].join("\t");
+                csvContent += row + "\n";
+            });
+
+            // Use a temporary textarea to copy to clipboard
+            const tempTextArea = document.createElement("textarea");
+            tempTextArea.style.position = 'absolute';
+            tempTextArea.style.left = '-9999px';
+            tempTextArea.value = csvContent;
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    const originalText = exportBtn.textContent;
+                    exportBtn.textContent = 'Copied!';
+                    setTimeout(() => {
+                        exportBtn.textContent = originalText;
+                    }, 2000);
+                } else {
+                    alert('Copy failed. Please select the text below and copy it manually.\n\n' + csvContent);
+                }
+            } catch (err) {
+                console.error('Oops, unable to copy', err);
+                alert('Copy failed. Please select the text below and copy it manually.\n\n' + csvContent);
+            }
+
+            document.body.removeChild(tempTextArea);
+        }
+
+        // --- Event Handlers ---
+
+        // Handles the form submission for new expenses
+        expenseForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const date = document.getElementById('date').value;
+            const category = document.getElementById('category').value;
+            const description = document.getElementById('description').value;
+            const amount = parseFloat(document.getElementById('amount').value);
+
+            if (!date || !category || !description || isNaN(amount) || amount <= 0) {
+                alert('Please fill out all fields with valid data.');
+                return;
+            }
+
+            const newExpense = {
+                id: Date.now(),
+                date,
+                category,
+                description,
+                amount
+            };
+
+            expenses.push(newExpense);
+            saveData();
+            renderExpenses();
+            updateSummary();
+            expenseForm.reset();
+        });
+
+        // Handles setting the total budget
+        budgetInput.addEventListener('input', (e) => {
+            totalBudget = parseFloat(e.target.value) || 0;
+            saveData();
+            updateSummary();
+        });
+
+        // Handles deleting an expense
+        expenseList.addEventListener('click', (e) => {
+            if (e.target.closest('.delete-btn')) {
+                const id = parseInt(e.target.closest('.delete-btn').dataset.id);
+                expenses = expenses.filter(expense => expense.id !== id);
+                saveData();
+                renderExpenses();
+                updateSummary();
+            }
+        });
+
+        // Handles the export button click
+        exportBtn.addEventListener('click', exportToCsv);
+
+        // --- Initialization ---
+        function init() {
+            loadData();
+            renderExpenses();
+            updateSummary();
+            // Set the budget input field to the loaded value
+            budgetInput.value = totalBudget > 0 ? totalBudget : '';
+        }
+
+        window.onload = init;
+
+    </script>
+</body>
+</html>
